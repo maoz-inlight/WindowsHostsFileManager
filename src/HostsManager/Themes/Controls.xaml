@@ -60,19 +60,19 @@
         </Setter>
     </Style>
 
-    <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ToolButton}">
-        <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    <Style x:Key="FilledButton" TargetType="Button" BasedOn="{StaticResource ToolButton}">
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" CornerRadius="6" Background="{DynamicResource AccentBg}"
-                            BorderBrush="{DynamicResource AccentBorder}" BorderThickness="1"
+                    <Border x:Name="Bd" CornerRadius="6" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                            <Setter TargetName="Bd" Property="BorderBrush"
+                                    Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.4" />
@@ -81,6 +81,20 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource FilledButton}">
+        <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+        <Setter Property="Background" Value="{DynamicResource AccentBg}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBorder}" />
+    </Style>
+
+    <Style x:Key="WarningButton" TargetType="Button" BasedOn="{StaticResource FilledButton}">
+        <Setter Property="Foreground" Value="{DynamicResource Warning}" />
+        <Setter Property="Background" Value="{DynamicResource WarningButtonBg}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningButtonBorder}" />
+        <Setter Property="Padding" Value="10,3" />
+        <Setter Property="Margin" Value="0" />
     </Style>
 
     <!-- Full-width row button for popup menus, e.g. the tray menu. -->
@@ -222,7 +236,7 @@
                             <Setter TargetName="Track" Property="Background" Value="{DynamicResource SuccessFill}" />
                             <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
                             <Setter TargetName="Thumb" Property="Margin" Value="0,0,2,0" />
-                            <Setter TargetName="Thumb" Property="Fill" Value="#FFFFFF" />
+                            <Setter TargetName="Thumb" Property="Fill" Value="{DynamicResource ToggleThumbOn}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.35" />
@@ -414,8 +428,9 @@
         <Setter Property="BorderThickness" Value="0" />
         <Style.Triggers>
             <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{DynamicResource SelectedRowBg}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
-                <Setter Property="BorderThickness" Value="2" />
+                <Setter Property="BorderThickness" Value="{DynamicResource SelectedRowBorderThickness}" />
             </Trigger>
         </Style.Triggers>
     </Style>

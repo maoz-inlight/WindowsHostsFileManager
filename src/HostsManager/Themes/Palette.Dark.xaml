@@ -1,38 +1,54 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!--
-        Dark palette. Role colours are pulled toward the light end of their ramp and their
-        tinted backgrounds toward the dark end, so status badges keep their contrast
-        instead of inverting into mud.
-    -->
+    <!-- Soft Slate. Keep these resource keys in sync with Palette.Light.xaml. -->
 
-    <SolidColorBrush x:Key="Surface0" Color="#1B1B19" />
-    <SolidColorBrush x:Key="Surface1" Color="#232322" />
-    <SolidColorBrush x:Key="Surface2" Color="#2A2A28" />
-    <SolidColorBrush x:Key="Border0" Color="#3A3A37" />
-    <SolidColorBrush x:Key="BorderStrong" Color="#4E4E4A" />
+    <SolidColorBrush x:Key="Surface0" Color="#171A1D" />
+    <SolidColorBrush x:Key="Surface1" Color="#1D2024" />
+    <SolidColorBrush x:Key="Surface2" Color="#24282C" />
+    <SolidColorBrush x:Key="Border0" Color="#343A40" />
+    <SolidColorBrush x:Key="BorderStrong" Color="#505960" />
 
-    <SolidColorBrush x:Key="TextPrimary" Color="#EDEDEA" />
-    <SolidColorBrush x:Key="TextSecondary" Color="#B4B2A9" />
-    <SolidColorBrush x:Key="TextMuted" Color="#96958E" />
+    <SolidColorBrush x:Key="TextPrimary" Color="#EDF0F1" />
+    <SolidColorBrush x:Key="TextSecondary" Color="#C2C9CD" />
+    <SolidColorBrush x:Key="TextMuted" Color="#A6AFB5" />
 
-    <SolidColorBrush x:Key="Accent" Color="#85B7EB" />
-    <SolidColorBrush x:Key="AccentBg" Color="#12324F" />
-    <SolidColorBrush x:Key="AccentBorder" Color="#2A5F92" />
+    <Color x:Key="AccentColor">#8EC9D2</Color>
+    <SolidColorBrush x:Key="Accent" Color="{StaticResource AccentColor}" />
+    <SolidColorBrush x:Key="AccentBg" Color="#263B41" />
+    <SolidColorBrush x:Key="AccentBorder" Color="#527A84" />
 
-    <SolidColorBrush x:Key="Success" Color="#5DCAA5" />
-    <SolidColorBrush x:Key="SuccessBg" Color="#0F3A30" />
-    <SolidColorBrush x:Key="SuccessFill" Color="#1D9E75" />
+    <SolidColorBrush x:Key="Success" Color="#AED0A6" />
+    <SolidColorBrush x:Key="SuccessBg" Color="#29392F" />
+    <SolidColorBrush x:Key="SuccessFill" Color="#517859" />
 
-    <SolidColorBrush x:Key="Danger" Color="#F09595" />
-    <SolidColorBrush x:Key="DangerBg" Color="#4A1B1B" />
+    <SolidColorBrush x:Key="Danger" Color="#EDA7A5" />
+    <SolidColorBrush x:Key="DangerBg" Color="#3C2B2D" />
 
-    <SolidColorBrush x:Key="Warning" Color="#EF9F27" />
-    <SolidColorBrush x:Key="WarningBg" Color="#3E2708" />
-    <SolidColorBrush x:Key="WarningBorder" Color="#6B4210" />
+    <SolidColorBrush x:Key="Warning" Color="#EAC58D" />
+    <SolidColorBrush x:Key="WarningBg" Color="#272E35" />
+    <SolidColorBrush x:Key="WarningBorder" Color="#595449" />
+    <SolidColorBrush x:Key="WarningIndicator" Color="#F0C883" />
+    <SolidColorBrush x:Key="WarningButtonBg" Color="#36332E" />
+    <SolidColorBrush x:Key="WarningButtonBorder" Color="#A68A5C" />
 
-    <SolidColorBrush x:Key="ToggleTrackOff" Color="#4E4E4A" />
-    <SolidColorBrush x:Key="ToggleThumb" Color="#EDEDEA" />
+    <SolidColorBrush x:Key="PrivilegeForeground" Color="#D1DEE8" />
+    <SolidColorBrush x:Key="PrivilegeBg" Color="#303A44" />
+    <SolidColorBrush x:Key="PrivilegeBorder" Color="#43515E" />
+
+    <SolidColorBrush x:Key="PendingRowBg" Color="#263138" />
+    <Color x:Key="SelectedRowColor">#30414B</Color>
+    <!-- A hard stop at 3 device-independent pixels draws the marker without shifting cells. -->
+    <LinearGradientBrush x:Key="SelectedRowBg" MappingMode="Absolute" StartPoint="0,0" EndPoint="4,0">
+        <GradientStop Color="{StaticResource AccentColor}" Offset="0" />
+        <GradientStop Color="{StaticResource AccentColor}" Offset="0.75" />
+        <GradientStop Color="{StaticResource SelectedRowColor}" Offset="0.75" />
+        <GradientStop Color="{StaticResource SelectedRowColor}" Offset="1" />
+    </LinearGradientBrush>
+    <Thickness x:Key="SelectedRowBorderThickness">0</Thickness>
+
+    <SolidColorBrush x:Key="ToggleTrackOff" Color="#505960" />
+    <SolidColorBrush x:Key="ToggleThumb" Color="#EDF0F1" />
+    <SolidColorBrush x:Key="ToggleThumbOn" Color="#FFFFFF" />
 
 </ResourceDictionary>

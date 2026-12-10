@@ -63,8 +63,10 @@
             <Grid>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="Hosts manager" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    <Border Style="{StaticResource Badge}" Background="{DynamicResource WarningBg}" Margin="10,0,0,0">
-                        <TextBlock x:Name="PrivilegeText" Text="Administrator" FontSize="11" Foreground="{DynamicResource Warning}" />
+                    <Border Style="{StaticResource Badge}" Background="{DynamicResource PrivilegeBg}"
+                            BorderBrush="{DynamicResource PrivilegeBorder}" BorderThickness="1" Margin="10,0,0,0">
+                        <TextBlock x:Name="PrivilegeText" Text="Administrator" FontSize="11"
+                                   Foreground="{DynamicResource PrivilegeForeground}" />
                     </Border>
                 </StackPanel>
 
@@ -212,13 +214,26 @@
 
         <!-- Corruption and duplicate warnings -->
         <Border Grid.Row="3" Background="{DynamicResource WarningBg}" BorderBrush="{DynamicResource WarningBorder}" BorderThickness="0,0,0,1"
-                Padding="16,10" Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}">
-            <Grid>
-                <TextBlock Text="{Binding ProblemText}" FontSize="12.5" Foreground="{DynamicResource Warning}"
-                           VerticalAlignment="Center" />
-                <Button Content="Review" Style="{StaticResource LinkButton}" HorizontalAlignment="Right"
-                        Foreground="{DynamicResource Warning}" Command="{Binding ShowProblemsCommand}" />
-            </Grid>
+                Visibility="{Binding HasProblems, Converter={StaticResource BoolToVis}}">
+            <DockPanel>
+                <Border DockPanel.Dock="Left" Width="3" Background="{DynamicResource WarningIndicator}" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource WarningButton}" Margin="12,4"
+                        MinWidth="80" VerticalAlignment="Center" AutomationProperties.Name="Review"
+                        Command="{Binding ShowProblemsCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Review" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Warning}" />
+                        <Path Data="M 0,0 L 3,3 L 0,6" Margin="7,0,0,0" VerticalAlignment="Center"
+                              Stroke="{DynamicResource WarningIndicator}" StrokeThickness="1.2" />
+                    </StackPanel>
+                </Button>
+                <StackPanel Orientation="Horizontal" Margin="11,0,0,0" VerticalAlignment="Center">
+                    <Path Data="M 8,1 L 15,14 H 1 Z M 8,5 V 9 M 8,11.5 V 11.7"
+                          Margin="0,0,8,0" VerticalAlignment="Center" Stroke="{DynamicResource WarningIndicator}"
+                          StrokeThickness="1.3" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    <TextBlock Text="{Binding ProblemText}" FontSize="12.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource Warning}" VerticalAlignment="Center" />
+                </StackPanel>
+            </DockPanel>
         </Border>
 
         <!-- Filter -->
@@ -309,12 +324,20 @@
                     <Setter Property="ToolTipService.InitialShowDelay" Value="400" />
                     <Setter Property="ToolTip" Value="{Binding Tooltip}" />
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding State}" Value="Invalid">
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="False" />
+                                <Condition Binding="{Binding State}" Value="Invalid" />
+                            </MultiDataTrigger.Conditions>
                             <Setter Property="Background" Value="{DynamicResource DangerBg}" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding State}" Value="Pending">
-                            <Setter Property="Background" Value="{DynamicResource AccentBg}" />
-                        </DataTrigger>
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="False" />
+                                <Condition Binding="{Binding State}" Value="Pending" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource PendingRowBg}" />
+                        </MultiDataTrigger>
                     </Style.Triggers>
                 </Style>
             </DataGrid.RowStyle>
@@ -415,28 +438,29 @@
                                 <Border.Style>
                                     <Style TargetType="Border" BasedOn="{StaticResource Badge}">
                                         <Setter Property="Background" Value="Transparent" />
-                                        <Setter Property="TextBlock.Foreground" Value="{DynamicResource TextMuted}" />
+                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource TextMuted}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding State}" Value="Normal">
                                                 <Setter Property="Background" Value="{DynamicResource SuccessBg}" />
-                                                <Setter Property="TextBlock.Foreground" Value="{DynamicResource Success}" />
+                                                <Setter Property="TextElement.Foreground" Value="{DynamicResource Success}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding State}" Value="Disabled">
                                                 <Setter Property="Background" Value="{DynamicResource Surface1}" />
-                                                <Setter Property="TextBlock.Foreground" Value="{DynamicResource TextMuted}" />
+                                                <Setter Property="TextElement.Foreground" Value="{DynamicResource TextMuted}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding State}" Value="Pending">
                                                 <Setter Property="Background" Value="{DynamicResource AccentBg}" />
-                                                <Setter Property="TextBlock.Foreground" Value="{DynamicResource Accent}" />
+                                                <Setter Property="TextElement.Foreground" Value="{DynamicResource Accent}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding State}" Value="Invalid">
                                                 <Setter Property="Background" Value="{DynamicResource DangerBg}" />
-                                                <Setter Property="TextBlock.Foreground" Value="{DynamicResource Danger}" />
+                                                <Setter Property="TextElement.Foreground" Value="{DynamicResource Danger}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
-                                <TextBlock Text="{Binding StatusText}" FontSize="11" />
+                                <TextBlock Text="{Binding StatusText}" FontSize="11"
+                                           Foreground="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource AncestorType=Border}}" />
                             </Border>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>

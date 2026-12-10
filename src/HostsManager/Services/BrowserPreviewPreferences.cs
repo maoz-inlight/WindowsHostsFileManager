@@ -1,41 +1,74 @@
 using System.Diagnostics;
 using System.IO;
+using HostsManager.Core;
 
 namespace HostsManager.Services;
 
-internal static class BrowserPreviewPreferences
+internal sealed class BrowserPreviewPreferences(string directory)
 {
-    private static readonly string PathName = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "HostsManager", "preview-browser.txt");
-    private static ChromiumBrowserKind? _lastSelected;
+    public static BrowserPreviewPreferences Current { get; } = new(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HostsManager"));
 
-    public static ChromiumBrowserKind? LastSelected
+    private readonly string _browserPath = Path.Combine(directory, "preview-browser.txt");
+    private readonly string _flagsPath = Path.Combine(directory, "preview-flags.txt");
+    private ChromiumBrowserKind? _lastSelected;
+    private string? _lastUsedFlags;
+
+    public ChromiumBrowserKind? LastSelected
     {
         get
         {
             if (_lastSelected is not null) return _lastSelected;
-            try
-            {
-                if (File.Exists(PathName) && Enum.TryParse<ChromiumBrowserKind>(
-                        File.ReadAllText(PathName).Trim(), out var browser) && Enum.IsDefined(browser))
-                    _lastSelected = browser;
-            }
-            catch (IOException ex) { Debug.WriteLine(ex); }
-            catch (UnauthorizedAccessException ex) { Debug.WriteLine(ex); }
+            if (Enum.TryParse<ChromiumBrowserKind>(Read(_browserPath)?.Trim(), out var browser)
+                && Enum.IsDefined(browser))
+                _lastSelected = browser;
             return _lastSelected;
         }
     }
 
-    public static void Remember(ChromiumBrowserKind browser)
+    public string LastUsedFlags => _lastUsedFlags ??= ReadFlags();
+
+    public void RememberBrowser(ChromiumBrowserKind browser)
     {
         _lastSelected = browser;
-        var temporary = PathName + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        Write(_browserPath, browser.ToString());
+    }
+
+    public void RememberFlags(string flags)
+    {
+        _lastUsedFlags = flags;
+        Write(_flagsPath, flags);
+    }
+
+    private string ReadFlags()
+    {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(PathName)!);
-            File.WriteAllText(temporary, browser.ToString());
-            File.Move(temporary, PathName, overwrite: true);
+            return string.Join(Environment.NewLine, BrowserPreviewFlags.Parse(Read(_flagsPath)));
+        }
+        catch (ArgumentException ex)
+        {
+            Debug.WriteLine(ex);
+            return "";
+        }
+    }
+
+    private static string? Read(string path)
+    {
+        try { return File.Exists(path) ? File.ReadAllText(path) : null; }
+        catch (IOException ex) { Debug.WriteLine(ex); }
+        catch (UnauthorizedAccessException ex) { Debug.WriteLine(ex); }
+        return null;
+    }
+
+    private void Write(string path, string value)
+    {
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(temporary, value);
+            File.Move(temporary, path, overwrite: true);
         }
         catch (IOException ex) { Debug.WriteLine(ex); }
         catch (UnauthorizedAccessException ex) { Debug.WriteLine(ex); }

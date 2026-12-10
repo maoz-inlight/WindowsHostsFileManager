@@ -16,7 +16,8 @@
     <SolidColorBrush x:Key="TextSecondary" Color="#5F5E5A" />
     <SolidColorBrush x:Key="TextMuted" Color="#686760" />
 
-    <SolidColorBrush x:Key="Accent" Color="#185FA5" />
+    <Color x:Key="AccentColor">#185FA5</Color>
+    <SolidColorBrush x:Key="Accent" Color="{StaticResource AccentColor}" />
     <SolidColorBrush x:Key="AccentBg" Color="#E6F1FB" />
     <SolidColorBrush x:Key="AccentBorder" Color="#B5D4F4" />
 
@@ -30,8 +31,21 @@
     <SolidColorBrush x:Key="Warning" Color="#854F0B" />
     <SolidColorBrush x:Key="WarningBg" Color="#FAEEDA" />
     <SolidColorBrush x:Key="WarningBorder" Color="#FAC775" />
+    <SolidColorBrush x:Key="WarningIndicator" Color="#854F0B" />
+    <SolidColorBrush x:Key="WarningButtonBg" Color="#FFF8ED" />
+    <SolidColorBrush x:Key="WarningButtonBorder" Color="#A7773D" />
+
+    <SolidColorBrush x:Key="PrivilegeForeground" Color="#854F0B" />
+    <SolidColorBrush x:Key="PrivilegeBg" Color="#FAEEDA" />
+    <SolidColorBrush x:Key="PrivilegeBorder" Color="#FAEEDA" />
+
+    <SolidColorBrush x:Key="PendingRowBg" Color="#E6F1FB" />
+    <Color x:Key="SelectedRowColor">#FFFFFF</Color>
+    <SolidColorBrush x:Key="SelectedRowBg" Color="{StaticResource SelectedRowColor}" />
+    <Thickness x:Key="SelectedRowBorderThickness">2</Thickness>
 
     <SolidColorBrush x:Key="ToggleTrackOff" Color="#D3D1C7" />
     <SolidColorBrush x:Key="ToggleThumb" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ToggleThumbOn" Color="#FFFFFF" />
 
 </ResourceDictionary>

@@ -68,8 +68,9 @@ public partial class BrowserPreviewDialog : Window
             ? "Open in an isolated browser"
             : $"Open {lines.Count} entries in an isolated browser";
         BrowserBox.ItemsSource = browsers;
-        BrowserBox.SelectedItem = browsers.FirstOrDefault(browser =>
-            browser.Kind == BrowserPreviewPreferences.LastSelected) ?? browsers.FirstOrDefault();
+        var lastBrowser = BrowserPreviewPreferences.Current.LastSelected;
+        BrowserBox.SelectedItem = browsers.FirstOrDefault(browser => browser.Kind == lastBrowser)
+            ?? browsers.FirstOrDefault();
         StartPagesList.ItemsSource = _startPages;
         var savedFlags = BrowserPreviewFlags.Parse(additionalFlags).ToList();
         foreach (var option in _flagOptions)
@@ -106,7 +107,7 @@ public partial class BrowserPreviewDialog : Window
     private void OnInputChanged(object sender, EventArgs e)
     {
         if (!_initializing && BrowserBox.SelectedItem is ChromiumBrowser browser)
-            BrowserPreviewPreferences.Remember(browser.Kind);
+            BrowserPreviewPreferences.Current.RememberBrowser(browser.Kind);
         Validate();
     }
 
@@ -158,7 +159,7 @@ public partial class BrowserPreviewDialog : Window
         Validate();
         if (!OpenButton.IsEnabled) return;
 
-        BrowserPreviewPreferences.Remember(SelectedBrowser.Kind);
+        BrowserPreviewPreferences.Current.RememberBrowser(SelectedBrowser.Kind);
         DialogResult = true;
     }
 }

@@ -22,7 +22,6 @@ public partial class MainWindow : Window
     private readonly MainViewModel _vm;
     private readonly BrowserPreviewService _browserPreview = new();
     private BrowserPreviewSession? _browserSession;
-    private string _browserFlags = "";
 
     public MainWindow(MainViewModel vm)
     {
@@ -72,17 +71,19 @@ public partial class MainWindow : Window
                 return;
             }
 
+            var preferences = BrowserPreviewPreferences.Current;
             var dialog = new BrowserPreviewDialog(
-                entries.Select(entry => entry.Line).ToArray(), browsers, _browserFlags)
+                entries.Select(entry => entry.Line).ToArray(), browsers, preferences.LastUsedFlags)
             {
                 Owner = this,
             };
             ThemeManager.Track(dialog);
             if (dialog.ShowDialog() != true) return;
 
+            var flags = dialog.AdditionalFlags;
             var session = _browserPreview.Launch(
-                dialog.SelectedBrowser, dialog.Overrides, dialog.SelectedStartUris, dialog.AdditionalFlags, dialog.Appearance);
-            _browserFlags = dialog.AdditionalFlags;
+                dialog.SelectedBrowser, dialog.Overrides, dialog.SelectedStartUris, flags, dialog.Appearance);
+            preferences.RememberFlags(flags);
             _browserSession = session;
             _vm.SetBrowserPreview(session.Description, session.Color);
 
