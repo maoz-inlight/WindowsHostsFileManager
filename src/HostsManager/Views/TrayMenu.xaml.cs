@@ -9,7 +9,6 @@ public sealed record TrayHeaderRow(string Label, Action OnClick);
 public sealed record TrayActionRow(string Label, Action OnClick);
 public sealed record TrayToggleRow(string Label, string Tooltip, bool IsOn, Action OnToggle);
 public sealed record TrayTextRow(string Label);
-public sealed record TraySeparator;
 
 /// <summary>
 /// A themed replacement for the tray icon's context menu. <see cref="System.Windows.Forms.
@@ -20,10 +19,12 @@ public partial class TrayMenu : Window
 {
     private bool _isClosing;
 
-    public TrayMenu(IReadOnlyList<object> rows)
+    public TrayMenu(TrayHeaderRow header, IReadOnlyList<object> domains, IReadOnlyList<TrayActionRow> actions)
     {
         InitializeComponent();
-        Rows.ItemsSource = rows;
+        HeaderRow.Content = header;
+        DomainRows.ItemsSource = domains;
+        ActionRows.ItemsSource = actions;
 
         Closing += (_, _) => _isClosing = true;
         Deactivated += (_, _) => Dismiss();

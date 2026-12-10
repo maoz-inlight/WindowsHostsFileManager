@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:views="clr-namespace:HostsManager.Views"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        ShowInTaskbar="False" ResizeMode="NoResize" SizeToContent="WidthAndHeight"
+        ShowInTaskbar="False" ResizeMode="NoResize" SizeToContent="WidthAndHeight" MaxHeight="400"
         Topmost="True" FontFamily="{StaticResource UiFont}" WindowStartupLocation="Manual">
 
     <Window.Resources>
@@ -38,10 +38,6 @@
             <TextBlock Text="{Binding Label}" FontSize="12" Foreground="{DynamicResource TextMuted}"
                        Padding="10,7" />
         </DataTemplate>
-
-        <DataTemplate DataType="{x:Type views:TraySeparator}">
-            <Border Height="1" Background="{DynamicResource Border0}" Margin="8,5" />
-        </DataTemplate>
     </Window.Resources>
 
     <Border Background="{DynamicResource Surface2}" BorderBrush="{DynamicResource BorderStrong}"
@@ -49,12 +45,28 @@
         <Border.Effect>
             <DropShadowEffect BlurRadius="20" ShadowDepth="6" Opacity="0.32" Color="Black" Direction="270" />
         </Border.Effect>
-        <ItemsControl x:Name="Rows" Focusable="False">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <StackPanel />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-        </ItemsControl>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0">
+                <ContentControl x:Name="HeaderRow" Focusable="False" />
+                <Border Height="1" Background="{DynamicResource Border0}" Margin="8,5" />
+            </StackPanel>
+
+            <ScrollViewer Grid.Row="1" x:Name="DomainScroller" Focusable="False"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          AutomationProperties.Name="Domains">
+                <ItemsControl x:Name="DomainRows" Focusable="False" />
+            </ScrollViewer>
+
+            <StackPanel Grid.Row="2">
+                <Border Height="1" Background="{DynamicResource Border0}" Margin="8,5" />
+                <ItemsControl x:Name="ActionRows" Focusable="False" />
+            </StackPanel>
+        </Grid>
     </Border>
 </Window>

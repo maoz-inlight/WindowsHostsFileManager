@@ -84,61 +84,51 @@ public sealed class TrayIcon : IDisposable
         // new popup on top of it instead of replacing it.
         _menu?.Dismiss();
 
-        _menu = new TrayMenu(BuildRows());
+        _menu = CreateMenu();
 
         var workingArea = Screen.FromPoint(point).WorkingArea;
         _menu.ShowNear(point, workingArea);
     }
 
-    private List<object> BuildRows()
-    {
-        var rows = new List<object>
-        {
-            new TrayHeaderRow("Open hosts manager", _showWindow),
-            new TraySeparator(),
-        };
+    private TrayMenu CreateMenu() => new(
+        new TrayHeaderRow("Open hosts manager", _showWindow),
+        BuildDomainRows(),
+        [
+            new TrayActionRow("Flush DNS cache", () =>
+            {
+                var (success, message) = DnsFlusher.Flush();
+                ShowMessage(success ? "Hosts manager" : "Could not flush DNS", message);
+            }),
+            new TrayActionRow("About", _showAbout),
+            new TrayActionRow("Exit", _exit),
+        ]);
 
-        AddToggleRows(rows);
-
-        rows.Add(new TraySeparator());
-        rows.Add(new TrayActionRow("Flush DNS cache", () =>
-        {
-            var (success, message) = DnsFlusher.Flush();
-            ShowMessage(success ? "Hosts manager" : "Could not flush DNS", message);
-        }));
-        rows.Add(new TrayActionRow("About", _showAbout));
-        rows.Add(new TrayActionRow("Exit", _exit));
-
-        return rows;
-    }
-
-    private void AddToggleRows(List<object> rows)
+    private IReadOnlyList<object> BuildDomainRows()
     {
         var document = _viewModel.Writer.Document;
-        if (document is null) return;
+        if (document is null) return [];
 
         // Toggling from the tray writes immediately, since there is no Save button out
         // here. That would also commit whatever is pending in the window, so while the
         // window is dirty the quick toggles stand down rather than save on the user's behalf.
         if (_viewModel.IsDirty)
-        {
-            rows.Add(new TrayTextRow("Unsaved changes — open the app to save"));
-            return;
-        }
+            return [new TrayTextRow("Unsaved changes — open the app to save")];
 
-        var entries = document.Lines.Where(l => l.IsEntry && !l.IsReadOnly).ToList();
+        var entries = document.Lines
+            .Where(line => line.IsEntry && !line.IsReadOnly)
+            .OrderByDescending(line => line.IsEnabled)
+            .ToList();
         if (entries.Count == 0)
-        {
-            rows.Add(new TrayTextRow("No entries"));
-            return;
-        }
+            return [new TrayTextRow("No entries")];
 
+        var rows = new List<object>(entries.Count);
         foreach (var entry in entries)
         {
             var label = entry.PrimaryHostname ?? entry.Body.Trim();
             var tooltip = $"{entry.Ip}  {string.Join(' ', entry.Hostnames)}";
             rows.Add(new TrayToggleRow(label, tooltip, entry.IsEnabled, () => QuickToggle(entry)));
         }
+        return rows;
     }
 
     private void QuickToggle(HostsLine entry)
