@@ -12,13 +12,17 @@ namespace HostsManager.Core;
 /// through verbatim.
 /// </para>
 /// </summary>
-public sealed class HostsDocument
+public sealed partial class HostsDocument
 {
     private readonly List<HostsLine> _lines;
+    private HostsLine[] _savedEntries;
+    private int _savedInvalidCount;
 
     internal HostsDocument(List<HostsLine> lines, FileFormat format, string originalText, int leadingDocLines)
     {
         _lines = lines;
+        _savedEntries = Entries.Where(line => !line.IsReadOnly).ToArray();
+        _savedInvalidCount = UnparseableLines.Count();
         Format = format;
         OriginalText = originalText;
         LeadingDocLines = leadingDocLines;
@@ -47,7 +51,25 @@ public sealed class HostsDocument
 
     public bool IsDirty => Render() != OriginalText;
 
-    public int ModifiedCount => _lines.Count(l => l.IsModified);
+    public int ModifiedCount
+    {
+        get
+        {
+            if (!IsDirty) return 0;
+            // Start with every saved row counted as removed. A surviving unchanged
+            // row cancels that count, an edited row still counts once.
+            var count = _savedEntries.Length + _savedInvalidCount;
+            foreach (var line in _lines)
+            {
+                if (line.Kind == LineKind.Unparseable) count--;
+                if (!line.IsEntry || line.IsReadOnly) continue;
+                if (line.IsNew) count++;
+                else if (!line.IsModified) count--;
+            }
+            // A formatting-only import can change the file without changing a mapping.
+            return Math.Max(1, count);
+        }
+    }
 
     public string Render()
     {
@@ -75,6 +97,8 @@ public sealed class HostsDocument
     {
         OriginalText = Render();
         foreach (var line in _lines) line.MarkCommitted();
+        _savedEntries = Entries.Where(line => !line.IsReadOnly).ToArray();
+        _savedInvalidCount = UnparseableLines.Count();
     }
 
     // ---- mutations -------------------------------------------------------
@@ -261,6 +285,9 @@ public sealed class HostsDocument
     public int ReplaceUserEntries(IEnumerable<HostsImportEntry> entries)
     {
         var replacements = entries.Select(CreateImportedLine).ToList();
+        // Compare replacement slots with the last save, even across repeated imports.
+        for (var i = 0; i < Math.Min(replacements.Count, _savedEntries.Length); i++)
+            replacements[i].CopyBaselineFrom(_savedEntries[i]);
         var editableEntryCount = _lines.Count(line => line.IsEntry && !line.IsReadOnly);
         var editableIndices = _lines
             .Select((line, index) => (line, index))
@@ -345,24 +372,21 @@ public sealed class HostsDocument
     // ---- analysis --------------------------------------------------------
 
     /// <summary>
-    /// Active hostnames defined more than once. Windows resolves the first match, so
-    /// every later duplicate is dead weight the user probably didn't intend.
+    /// Later active rows that repeat a hostname in the same address family.
     /// </summary>
     public IReadOnlyList<HostsLine> FindShadowedEntries()
     {
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var ipv4 = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var ipv6 = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var shadowed = new List<HostsLine>();
 
         foreach (var line in _lines.Where(l => l.Kind == LineKind.Entry))
         {
+            var seen = line.Ip!.Contains(':') ? ipv6 : ipv4;
+            var repeated = false;
             foreach (var host in line.Hostnames)
-            {
-                if (!seen.Add(host.TrimEnd('.')))
-                {
-                    shadowed.Add(line);
-                    break;
-                }
-            }
+                repeated |= !seen.Add(NormalizeHostname(host));
+            if (repeated) shadowed.Add(line);
         }
 
         return shadowed;

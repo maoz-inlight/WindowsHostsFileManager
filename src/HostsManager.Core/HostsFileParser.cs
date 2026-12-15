@@ -43,31 +43,27 @@ public static partial class HostsFileParser
     }
 
     /// <summary>
-    /// Length of the file's documentation header — the contiguous comment block at the
-    /// top, which on Windows is Microsoft's boilerplate containing example mappings
-    /// (rhino.acme.com, x.acme.com). Those parse as valid entries, so without this they
-    /// would show up as disabled entries and bury the user's real ones.
-    /// <para>
-    /// A header only counts if it is several lines long and closed by a blank line.
-    /// That keeps the result stable when a user disables an entry near the top of a file
-    /// that has no such header.
-    /// </para>
+    /// Only suppress the Windows sample mappings in a recognizable documentation
+    /// header. Real disabled mappings can immediately follow the examples.
     /// </summary>
     private static int ComputeLeadingDocLines(List<(string Raw, string Terminator)> raws)
     {
-        var n = 0;
-        while (n < raws.Count && raws[n].Raw.TrimStart().StartsWith('#'))
+        var microsoftHeader = false;
+        var end = 0;
+        for (var i = 0; i < raws.Count; i++)
         {
-            // A group made only of disabled entries is also a run of comments. Its
-            // marker must stop the Windows-boilerplate heuristic or the entries would
-            // be mistaken for documentation and disappear from the grid.
-            if (HostsGroups.TryMatchStart(raws[n].Raw, out _) || HostsGroups.IsEnd(raws[n].Raw)) break;
-            n++;
+            var raw = raws[i].Raw;
+            var match = CommentPrefixPattern().Match(raw);
+            if (!match.Success || HostsGroups.TryMatchStart(raw, out _) || HostsGroups.IsEnd(raw)) break;
+            var body = match.Groups[2].Value;
+            if (body.Contains("Microsoft", StringComparison.OrdinalIgnoreCase)) microsoftHeader = true;
+            if (!TryParseEntry(body, out var ip, out var names, out _)) continue;
+            if (!microsoftHeader || names.Count != 1) break;
+            if ((ip, names[0].ToLowerInvariant()) is not
+                (("102.54.94.97", "rhino.acme.com") or ("38.25.63.10", "x.acme.com"))) break;
+            end = i + 1;
         }
-
-        if (n < 3) return 0;
-        if (n >= raws.Count || !string.IsNullOrWhiteSpace(raws[n].Raw)) return 0;
-        return n;
+        return end;
     }
 
     private static HostsLine Classify(string raw, string terminator, int lineNumber, bool inLeadingDocs)

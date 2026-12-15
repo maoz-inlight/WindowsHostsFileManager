@@ -1,0 +1,51 @@
+<Window x:Class="HostsManager.Views.ChangeReviewDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Review changes" Width="760" Height="480" MinWidth="560" MinHeight="370"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Icon="../Assets/app.ico"
+        Background="{DynamicResource Surface0}" FontFamily="{StaticResource UiFont}">
+    <DockPanel>
+
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Surface1}" Padding="18,14">
+            <StackPanel>
+                <TextBlock x:Name="Summary" FontSize="15" FontWeight="SemiBold" />
+                <TextBlock Margin="0,5,0,0" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"
+                           Text="Only changed lines are shown. Before uses saved line numbers. After uses new line numbers." />
+            </StackPanel>
+        </Border>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16">
+            <Button Content="Keep editing" Style="{StaticResource ToolButton}" IsCancel="True" />
+            <Button x:Name="ConfirmSave" Content="Save changes" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Click="OnSave" />
+        </StackPanel>
+        <DataGrid x:Name="Changes" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="False"
+                  CanUserAddRows="False" HeadersVisibility="Column" Background="{DynamicResource Surface2}"
+                  BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource Border0}"
+                  ColumnHeaderStyle="{StaticResource GridColumnHeader}" CellStyle="{StaticResource GridCell}"
+                  RowStyle="{StaticResource GridRow}" RowHeight="34">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Change" Binding="{Binding Action}" Width="100">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource GridCellText}">
+                            <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Added}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource Success}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Line" Binding="{Binding Number}" Width="78" ElementStyle="{StaticResource GridCellText}" />
+                <DataGridTextColumn Header="Ending" Binding="{Binding Ending}" Width="80" ElementStyle="{StaticResource GridCellText}" />
+                <DataGridTextColumn Header="File contents" Binding="{Binding Text}" Width="Auto" MinWidth="460">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource GridCellText}">
+                            <Setter Property="FontFamily" Value="Consolas" />
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

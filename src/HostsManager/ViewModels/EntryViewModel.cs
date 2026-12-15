@@ -92,7 +92,7 @@ public sealed class EntryViewModel : Observable
             ? $"Managed by {Line.ManagedBy}. Change it in {Line.ManagedBy} instead."
             : $"{Line.Ip}  {string.Join(' ', Line.Hostnames)}" +
               (Comment is null ? "" : $"\n{Comment}") +
-              (IsShadowed ? "\n\nThis domain is defined earlier in the file, so this line has no effect." : "");
+              (IsShadowed ? "\n\nAt least one hostname is repeated for the same IP address family." : "");
 
     public void Refresh()
     {

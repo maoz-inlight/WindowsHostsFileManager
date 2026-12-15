@@ -91,6 +91,17 @@ public sealed class HostsLine
     /// </summary>
     private string? _committedGroupName;
 
+    internal bool IsNew => _committedRender is null;
+
+    // Mapping edits replace the hostname array. Its contents and all strings are shared safely.
+    internal HostsLine Snapshot() => (HostsLine)MemberwiseClone();
+
+    internal void CopyBaselineFrom(HostsLine original)
+    {
+        _committedRender = original._committedRender;
+        _committedGroupName = original._committedGroupName;
+    }
+
     /// <summary>True while this line differs from the file: toggled, edited or newly added.</summary>
     public bool IsModified => _committedRender is null ||
         _committedRender != Render() ||

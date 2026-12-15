@@ -80,6 +80,7 @@ public sealed class TrayIcon : IDisposable
 
     private void ShowMenu(System.Drawing.Point point)
     {
+        if (System.Windows.Interop.ComponentDispatcher.IsThreadModal) return;
         // A stray second right-click while one is already open would otherwise stack a
         // new popup on top of it instead of replacing it.
         _menu?.Dismiss();
@@ -94,9 +95,9 @@ public sealed class TrayIcon : IDisposable
         new TrayHeaderRow("Open hosts manager", _showWindow),
         BuildDomainRows(),
         [
-            new TrayActionRow("Flush DNS cache", () =>
+            new TrayActionRow("Flush DNS cache", async () =>
             {
-                var (success, message) = DnsFlusher.Flush();
+                var (success, message) = await DnsFlusher.FlushAsync();
                 ShowMessage(success ? "Hosts manager" : "Could not flush DNS", message);
             }),
             new TrayActionRow("About", _showAbout),
@@ -105,6 +106,7 @@ public sealed class TrayIcon : IDisposable
 
     private IReadOnlyList<object> BuildDomainRows()
     {
+        if (!_viewModel.IsAvailable) return [new TrayTextRow("File operation in progress…")];
         var document = _viewModel.Writer.Document;
         if (document is null) return [];
 
@@ -131,15 +133,16 @@ public sealed class TrayIcon : IDisposable
         return rows;
     }
 
-    private void QuickToggle(HostsLine entry)
+    private async void QuickToggle(HostsLine entry)
     {
+        if (System.Windows.Interop.ComponentDispatcher.IsThreadModal || !_viewModel.IsAvailable || _viewModel.IsDirty) return;
         var document = _viewModel.Writer.Document;
-        if (document is null) return;
+        if (document is null || !document.Lines.Contains(entry)) return;
 
         try
         {
             document.Toggle(entry);
-            _viewModel.SaveFromTray($"Tray toggle: {entry.PrimaryHostname}");
+            await _viewModel.SaveAsync($"Tray toggle: {entry.PrimaryHostname}");
 
             ShowMessage("Hosts manager",
                 $"{entry.PrimaryHostname} {(entry.IsEnabled ? "enabled" : "disabled")}.");

@@ -9,7 +9,7 @@ public static class DnsFlusher
     /// Without this a toggled domain can keep resolving to its old address until the
     /// cached entry expires, which looks exactly like the app not having worked.
     /// </summary>
-    public static (bool Success, string Message) Flush()
+    public static async Task<(bool Success, string Message)> FlushAsync()
     {
         try
         {
@@ -17,17 +17,20 @@ public static class DnsFlusher
             {
                 CreateNoWindow = true,
                 UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
             };
 
             using var process = Process.Start(info);
             if (process is null) return (false, "Could not start ipconfig.");
 
-            process.WaitForExit(10_000);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            await process.WaitForExitAsync(timeout.Token);
             return process.ExitCode == 0
                 ? (true, "DNS cache flushed.")
                 : (false, $"ipconfig /flushdns exited with code {process.ExitCode}.");
+        }
+        catch (OperationCanceledException)
+        {
+            return (false, "DNS flush timed out after 10 seconds. The result is unknown.");
         }
         catch (Exception ex)
         {

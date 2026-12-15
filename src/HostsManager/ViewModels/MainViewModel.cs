@@ -28,6 +28,7 @@ public sealed class MainViewModel : Observable, IDisposable
     public const string UngroupedLabel = "Ungrouped";
 
     private readonly HostsFileWriter _writer;
+    private EditHistory? _history;
     private FileSystemWatcher? _watcher;
 
     private string _search = "";
@@ -44,21 +45,28 @@ public sealed class MainViewModel : Observable, IDisposable
         EntriesView = CollectionViewSource.GetDefaultView(Entries);
         EntriesView.Filter = o => Matches((EntryViewModel)o);
 
-        AddCommand = new RelayCommand(Add);
-        EditCommand = new RelayCommand(Edit, () => SelectedEntry is { CanToggle: true });
-        DeleteCommand = new RelayCommand(Delete, () => SelectedEntry is { IsReadOnly: false });
-        ReloadCommand = new RelayCommand(ReloadWithConfirmation);
-        SaveCommand = new RelayCommand(Save, () => IsDirty);
-        RevertCommand = new RelayCommand(RevertWithConfirmation, () => IsDirty);
-        FlushDnsCommand = new RelayCommand(FlushDns);
+        AddCommand = new RelayCommand(Add, () => IsAvailable);
+        EditCommand = new RelayCommand(Edit, () => IsAvailable && SelectedEntry is { CanToggle: true });
+        DeleteCommand = new RelayCommand(Delete, () => IsAvailable &&
+            (SelectedEntries.Count + _invalidSelectionCount > 1
+                ? SelectedEntries.Any(e => e.CanToggle)
+                : SelectedEntry is { IsReadOnly: false }));
+        ReloadCommand = new RelayCommand(ReloadWithConfirmation, () => IsAvailable);
+        SaveCommand = new RelayCommand(Save, () => IsAvailable && IsDirty);
+        UndoCommand = new RelayCommand(() => NavigateHistory(false), () => IsAvailable && _history?.CanUndo == true);
+        RedoCommand = new RelayCommand(() => NavigateHistory(true), () => IsAvailable && _history?.CanRedo == true);
+        EnableSelectedCommand = new RelayCommand(() => SetSelection(true), () => IsAvailable && SelectedEntries.Any(e => e.CanToggle && !e.IsEnabled));
+        DisableSelectedCommand = new RelayCommand(() => SetSelection(false), () => IsAvailable && SelectedEntries.Any(e => e.CanToggle && e.IsEnabled));
+        RevertCommand = new RelayCommand(RevertWithConfirmation, () => IsAvailable && IsDirty);
+        FlushDnsCommand = new RelayCommand(FlushDns, () => IsAvailable);
         BackupsCommand = new RelayCommand(() => ShowBackups?.Invoke());
         ImportCommand = new RelayCommand(ImportEntries);
         MergeCommand = new RelayCommand(MergeEntries);
         GroupsCommand = new RelayCommand(() => ShowGroups?.Invoke());
-        ToggleCommand = new RelayCommand(ToggleSelected, () => SelectedEntry is { CanToggle: true });
-        ShowProblemsCommand = new RelayCommand(() => Filter = EntryFilter.Problems);
+        ToggleCommand = new RelayCommand(ToggleSelected, () => IsAvailable && SelectedEntry is { CanToggle: true });
+        ShowProblemsCommand = new RelayCommand(ShowProblems);
         DeleteRowCommand = new RelayCommand(o => DeleteEntry(o as EntryViewModel));
-        OpenIsolatedBrowserCommand = new RelayCommand(OpenIsolatedBrowser, CanOpenIsolatedBrowser);
+        OpenIsolatedBrowserCommand = new RelayCommand(OpenIsolatedBrowser, () => IsAvailable && CanOpenIsolatedBrowser());
         EndBrowserPreviewCommand = new RelayCommand(() => EndBrowserPreview?.Invoke(),
             () => IsBrowserPreviewActive);
     }
@@ -70,6 +78,7 @@ public sealed class MainViewModel : Observable, IDisposable
     public Func<string, string?>? RequestHostsFile { get; set; }
     public Action? ShowBackups { get; set; }
     public Action? ShowGroups { get; set; }
+    public Func<HostsDocument, bool>? ReviewChanges { get; set; }
     public Func<string, string, bool>? Confirm { get; set; }
     public Action<string, string>? ShowError { get; set; }
     public Action<IReadOnlyList<EntryViewModel>>? RequestOpenIsolatedBrowser { get; set; }
@@ -88,6 +97,10 @@ public sealed class MainViewModel : Observable, IDisposable
     public RelayCommand DeleteCommand { get; }
     public RelayCommand ReloadCommand { get; }
     public RelayCommand SaveCommand { get; }
+    public RelayCommand UndoCommand { get; }
+    public RelayCommand RedoCommand { get; }
+    public RelayCommand EnableSelectedCommand { get; }
+    public RelayCommand DisableSelectedCommand { get; }
     public RelayCommand RevertCommand { get; }
     public RelayCommand FlushDnsCommand { get; }
     public RelayCommand BackupsCommand { get; }
@@ -191,6 +204,13 @@ public sealed class MainViewModel : Observable, IDisposable
         set { if (Set(ref _filter, value)) EntriesView.Refresh(); }
     }
 
+    private void ShowProblems()
+    {
+        Search = "";
+        SelectedGroup = AllGroupsLabel;
+        Filter = EntryFilter.Problems;
+    }
+
     private string _selectedGroup = AllGroupsLabel;
     public string SelectedGroup
     {
@@ -226,6 +246,7 @@ public sealed class MainViewModel : Observable, IDisposable
     public int ShadowedCount => _writer.Document?.FindShadowedEntries().Count ?? 0;
 
     public bool HasProblems => UnparseableCount > 0 || ShadowedCount > 0;
+    public bool HasDuplicates => ShadowedCount > 0;
 
     public string ProblemText
     {
@@ -235,7 +256,7 @@ public sealed class MainViewModel : Observable, IDisposable
             if (UnparseableCount > 0)
                 parts.Add(UnparseableCount == 1 ? "1 unparseable line" : $"{UnparseableCount} unparseable lines");
             if (ShadowedCount > 0)
-                parts.Add(ShadowedCount == 1 ? "1 duplicate domain" : $"{ShadowedCount} duplicate domains");
+                parts.Add(ShadowedCount == 1 ? "1 row with duplicate names" : $"{ShadowedCount} rows with duplicate names");
             return string.Join(" · ", parts);
         }
     }
@@ -330,6 +351,7 @@ public sealed class MainViewModel : Observable, IDisposable
         try
         {
             var doc = _writer.Load();
+            _history = new EditHistory(doc);
             RebuildRows(doc);
 
             HasExternalChange = false;
@@ -371,6 +393,7 @@ public sealed class MainViewModel : Observable, IDisposable
             if (Confirm?.Invoke("Import entries", message) != true) return;
 
             doc.ReplaceUserEntries(import.Entries);
+            _history?.Record();
             RebuildRows(doc);
             StatusMessage = $"Imported {Count(import.Entries.Count, "entry", "entries")}.";
             RaiseAll();
@@ -408,6 +431,7 @@ public sealed class MainViewModel : Observable, IDisposable
             if (Confirm?.Invoke("Merge entries", message) != true) return;
 
             var result = doc.MergeEntries(import.Entries);
+            _history?.Record();
             RebuildRows(doc);
             StatusMessage = result.AddedHostnames == 0
                 ? $"Nothing merged; {Count(result.SkippedDuplicateHostnames, "hostname was", "hostnames were")} already present."
@@ -480,7 +504,50 @@ public sealed class MainViewModel : Observable, IDisposable
         }
     }
 
-    private void Delete() => DeleteEntry(SelectedEntry);
+    private void NavigateHistory(bool redo)
+    {
+        if (!IsAvailable || _history == null || _writer.Document is not { } doc) return;
+        if (redo) _history.Redo();
+        else _history.Undo();
+        RebuildRows(doc);
+        StatusMessage = redo ? "Change redone." : "Change undone.";
+        RaiseAll();
+    }
+
+    private void SetSelection(bool enabled)
+    {
+        if (!IsAvailable || _writer.Document is not { } doc) return;
+        var changed = doc.SetEntriesEnabled(SelectedEntries.Where(e => e.CanToggle).Select(e => e.Line), enabled);
+        StatusMessage = $"{(enabled ? "Enabled" : "Disabled")} {Count(changed, "entry", "entries")}.";
+        OnDocumentChanged();
+    }
+
+    public void ResolveDuplicate(DuplicateMapping duplicate, HostsLine keep)
+    {
+        if (!IsAvailable || _writer.Document is not { } doc) return;
+        doc.ResolveDuplicate(duplicate, keep);
+        StatusMessage = $"Kept {duplicate.Host} on {keep.Ip}.";
+        OnDocumentChanged();
+        if (!HasProblems && Filter == EntryFilter.Problems) Filter = EntryFilter.All;
+    }
+
+    private void Delete()
+    {
+        if (SelectedEntries.Count + _invalidSelectionCount <= 1)
+        {
+            DeleteEntry(SelectedEntry);
+            return;
+        }
+        var targets = SelectedEntries.Where(e => e.CanToggle).Select(e => e.Line).ToArray();
+        if (targets.Length == 0 || _writer.Document is not { } doc) return;
+        if (Confirm?.Invoke("Delete selected entries",
+            $"Delete {Count(targets.Length, "editable entry", "editable entries")}? Managed and invalid lines will be left alone.") != true) return;
+        doc.RemoveEntries(targets);
+        _history?.Record();
+        RebuildRows(doc);
+        StatusMessage = $"Deleted {Count(targets.Length, "entry", "entries")}.";
+        RaiseAll();
+    }
 
     private void DeleteEntry(EntryViewModel? entry)
     {
@@ -503,28 +570,65 @@ public sealed class MainViewModel : Observable, IDisposable
         if (SelectedEntry is { CanToggle: true } entry) entry.IsEnabled = !entry.IsEnabled;
     }
 
-    /// <summary>
-    /// Saves and rethrows on failure, for callers that need to react — the tray menu
-    /// reverts its toggle rather than leaving the menu disagreeing with the file.
-    /// </summary>
-    public void SaveFromTray(string reason)
+    private bool _isAvailable = true;
+    private bool _pendingFileCheck;
+    public bool IsAvailable
     {
-        _writer.Save(reason);
-        System.Windows.Application.Current?.Dispatcher.Invoke(RefreshRows);
+        get => _isAvailable;
+        private set
+        {
+            if (!Set(ref _isAvailable, value)) return;
+            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+            if (value && _pendingFileCheck) CheckFileChange();
+        }
     }
 
-    private void Save()
+    public async Task<SaveResult> SaveAsync(string reason)
+    {
+        if (!IsAvailable) throw new InvalidOperationException("A file operation is already running.");
+        IsAvailable = false;
+        StatusMessage = "Saving…";
+        try
+        {
+            var result = await Task.Run(() => _writer.Save(reason));
+            _history = new EditHistory(_writer.Document!);
+            HasExternalChange = false;
+            RefreshRows();
+            StatusMessage = result.Message;
+            return result;
+        }
+        catch
+        {
+            StatusMessage = "";
+            throw;
+        }
+        finally { IsAvailable = true; }
+    }
+
+    public async Task<SaveResult> RestoreAsync(BackupEntry backup)
+    {
+        if (!IsAvailable) throw new InvalidOperationException("A file operation is already running.");
+        IsAvailable = false;
+        try
+        {
+            var result = await Task.Run(() => _writer.Restore(backup));
+            _history = new EditHistory(_writer.Document!);
+            RebuildRows(_writer.Document!);
+            HasExternalChange = false;
+            StatusMessage = result.Message;
+            RaiseAll();
+            return result;
+        }
+        finally { IsAvailable = true; }
+    }
+
+    private async void Save()
     {
         try
         {
+            if (_writer.Document is not { IsDirty: true } doc || ReviewChanges?.Invoke(doc) != true) return;
             var reason = PendingCount == 1 ? "1 change" : $"{PendingCount} changes";
-            var result = _writer.Save(reason);
-
-            // Keep the in-memory document rather than reloading: re-parsing would drop
-            // each line's captured disable prefix and silently reformat untouched lines.
-            // It also preserves selection and scroll position.
-            RefreshRows();
-            StatusMessage = result.Message;
+            await SaveAsync(reason);
         }
         catch (HostsDriftException ex)
         {
@@ -542,15 +646,16 @@ public sealed class MainViewModel : Observable, IDisposable
         }
     }
 
-    private void FlushDns()
+    private async void FlushDns()
     {
-        var (success, message) = DnsFlusher.Flush();
+        var (success, message) = await DnsFlusher.FlushAsync();
         StatusMessage = message;
         if (!success) ShowError?.Invoke("Could not flush DNS", message);
     }
 
     private void OnDocumentChanged()
     {
+        _history?.Record();
         var shadowed = _writer.Document?.FindShadowedEntries().ToHashSet() ?? new HashSet<HostsLine>();
         foreach (var entry in Entries)
         {
@@ -628,7 +733,6 @@ public sealed class MainViewModel : Observable, IDisposable
             entry.Refresh();
         }
 
-        HasExternalChange = false;
         RaiseAll();
         EntriesView.Refresh();
     }
@@ -674,6 +778,8 @@ public sealed class MainViewModel : Observable, IDisposable
         Raise(nameof(UnparseableCount));
         Raise(nameof(ShadowedCount));
         Raise(nameof(HasProblems));
+        Raise(nameof(HasDuplicates));
+        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
         Raise(nameof(ProblemText));
         Raise(nameof(FormatText));
         Raise(nameof(CountsText));
@@ -748,16 +854,21 @@ public sealed class MainViewModel : Observable, IDisposable
     private void OnFileChanged(object sender, FileSystemEventArgs e)
     {
         // Our own atomic replace fires this too, so compare hashes rather than trust the event.
-        System.Windows.Application.Current?.Dispatcher.InvokeAsync(() =>
+        System.Windows.Application.Current?.Dispatcher.InvokeAsync(CheckFileChange);
+    }
+
+    private void CheckFileChange()
+    {
+        // Wait until the worker has committed the new hash before comparing it.
+        _pendingFileCheck = !IsAvailable;
+        if (_pendingFileCheck) return;
+        try
         {
-            try
-            {
-                if (_writer.HasExternalChange()) HasExternalChange = true;
-            }
-            catch (IOException)
-            {
-            }
-        });
+            if (_writer.HasExternalChange()) HasExternalChange = true;
+        }
+        catch (IOException)
+        {
+        }
     }
 
     public void Dispose()

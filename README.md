@@ -19,6 +19,12 @@ that kind of corruption stays invisible until something stops resolving.
   to that browser. Windows DNS, the hosts file, and your normal browser stay untouched.
 - **Add, edit and remove entries** with live validation. Select a row and press F2 to edit
   its IP, hostnames or comment while preserving its group, position and enabled state.
+- **Edit several rows together.** Select with Ctrl or Shift, then right-click or open More
+  to enable, disable or delete selected mappings. Bulk actions skip managed and invalid rows.
+- **Undo and redo** with Ctrl+Z and Ctrl+Y. Each bulk action takes one undo. History holds
+  up to 50 edits and resets after saving, reloading, reverting or restoring a backup.
+- **Review pending changes** by clicking the unsaved count or pressing Ctrl+S. Compare the
+  removed and added lines, then choose Keep editing or Save changes. Tray switches still save immediately.
 - **Manage retained preview data** from More actions → Browser preview data. Profiles are
   reused for the same browser, mappings and flags; cookies, sign-ins, history and cache can
   persist. Select a profile to delete after closing that browser's windows and background
@@ -33,7 +39,9 @@ that kind of corruption stays invisible until something stops resolving.
   comments, source, group and status; each data column can be sorted in either direction.
 - **Flags unparseable lines** that Windows silently ignores, with the line number, so junk is
   visible and one click from being removed.
-- **Flags duplicate domains**, which Windows resolves first-match-wins, so later ones are dead.
+- **Flags repeated hostnames** within IPv4 or IPv6 mappings, including aliases. A hostname can have both an IPv4 and an IPv6 address.
+  Choose **Resolve duplicates** and select the mapping to keep. Other mappings retain unrelated
+  aliases. Rows with no other names are disabled, and managed mappings remain protected.
 - **Leaves other tools alone.** Docker Desktop and Tailscale blocks are shown read-only and are
   never rewritten.
 - **Backs up before every save**, keeps a permanent copy of the original, and can restore either.

@@ -48,6 +48,12 @@ public partial class MainWindow : Window
         vm.RequestHostsFile = ChooseHostsFile;
         vm.ShowBackups = ShowBackupsDialog;
         vm.ShowGroups = ShowGroupsDialog;
+        vm.ReviewChanges = doc =>
+        {
+            var dialog = new ChangeReviewDialog(doc) { Owner = this };
+            ThemeManager.Track(dialog);
+            return dialog.ShowDialog() == true;
+        };
         vm.Confirm = (title, message) =>
             MessageBox.Show(this, message, title, MessageBoxButton.OKCancel, MessageBoxImage.Question)
             == MessageBoxResult.OK;
@@ -156,6 +162,13 @@ public partial class MainWindow : Window
     /// Opens the overflow menu under the button. PlacementTarget has to be set by hand
     /// because a left-click open skips the plumbing ContextMenuService does on right-click.
     /// </summary>
+    private void OnResolveDuplicates(object sender, RoutedEventArgs e)
+    {
+        var dialog = new DuplicateDialog(_vm) { Owner = this };
+        ThemeManager.Track(dialog);
+        dialog.ShowDialog();
+    }
+
     private void OnMore(object sender, RoutedEventArgs e)
     {
         if (MoreButton.ContextMenu is not { } menu) return;
@@ -175,11 +188,10 @@ public partial class MainWindow : Window
 
     private void ShowBackupsDialog()
     {
-        var dialog = new BackupsDialog(_vm.Writer) { Owner = this };
+        var dialog = new BackupsDialog(_vm) { Owner = this };
         ThemeManager.Track(dialog);
         dialog.ShowDialog();
 
-        if (dialog.Restored) _vm.Reload(discardChanges: true);
         _vm.RaiseAll();
     }
 
@@ -190,26 +202,12 @@ public partial class MainWindow : Window
         dialog.ShowDialog();
     }
 
-    private void OnFilterChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (DataContext is not MainViewModel vm) return;
-
-        vm.Filter = FilterBox.SelectedIndex switch
-        {
-            1 => EntryFilter.Loopback,
-            2 => EntryFilter.Problems,
-            _ => EntryFilter.All,
-        };
-    }
-
     private void OnEntrySelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (DataContext is not MainViewModel vm) return;
 
-        var selected = EntryGrid.Items
-            .OfType<EntryViewModel>()
-            .Where(entry => EntryGrid.SelectedItems.Contains(entry));
-        vm.SetSelectedEntries(selected);
+        var selected = EntryGrid.SelectedItems.OfType<EntryViewModel>().ToHashSet();
+        vm.SetSelectedEntries(EntryGrid.Items.OfType<EntryViewModel>().Where(selected.Contains));
     }
 
     private void OnPreviewStatusUpdated(object sender, DataTransferEventArgs e)
@@ -247,6 +245,7 @@ public partial class MainWindow : Window
     /// </summary>
     public bool ConfirmExit()
     {
+        if (!_vm.IsAvailable) return false;
         // OnClosing keys its hide-to-tray branch off this flag, so it has to be set on
         // every path that goes on to exit — including the clean one that returns early.
         _exiting = true;
