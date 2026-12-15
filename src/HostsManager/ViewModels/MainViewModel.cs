@@ -22,7 +22,7 @@ public sealed record GroupSummary(string Name, int EntryCount, int EnabledCount)
 
 public enum EntryFilter { All, Loopback, Problems }
 
-public sealed class MainViewModel : Observable, IDisposable
+public sealed partial class MainViewModel : Observable, IDisposable
 {
     public const string AllGroupsLabel = "All groups";
     public const string UngroupedLabel = "Ungrouped";
@@ -322,6 +322,7 @@ public sealed class MainViewModel : Observable, IDisposable
             ShowError?.Invoke("Backups unavailable", _writer.BackupWarning + "\n\nSaving is disabled until this is fixed.");
 
         StartWatching();
+        RecoverSession();
     }
 
     /// <summary>
@@ -574,7 +575,7 @@ public sealed class MainViewModel : Observable, IDisposable
     private bool _pendingFileCheck;
     public bool IsAvailable
     {
-        get => _isAvailable;
+        get => _isAvailable && _session == null;
         private set
         {
             if (!Set(ref _isAvailable, value)) return;
@@ -873,6 +874,7 @@ public sealed class MainViewModel : Observable, IDisposable
 
     public void Dispose()
     {
+        _expiry.Stop();
         _watcher?.Dispose();
         _watcher = null;
     }

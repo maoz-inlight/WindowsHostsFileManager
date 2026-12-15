@@ -81,8 +81,10 @@ public partial class App : Application
         window.Focus();
     }
 
-    private void ExitApplication()
+    private async void ExitApplication()
     {
+        if (MainWindow?.DataContext is MainViewModel { TemporaryActive: true } vm &&
+            !await vm.EndTemporaryAsync()) return;
         if (MainWindow is MainWindow window && !window.ConfirmExit()) return;
 
         _tray?.Dispose();

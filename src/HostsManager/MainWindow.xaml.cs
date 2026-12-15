@@ -48,6 +48,7 @@ public partial class MainWindow : Window
         vm.RequestHostsFile = ChooseHostsFile;
         vm.ShowBackups = ShowBackupsDialog;
         vm.ShowGroups = ShowGroupsDialog;
+        vm.ShowEnvironments = () => ShowSwitch(false);
         vm.ReviewChanges = doc =>
         {
             var dialog = new ChangeReviewDialog(doc) { Owner = this };
@@ -167,6 +168,29 @@ public partial class MainWindow : Window
         var dialog = new DuplicateDialog(_vm) { Owner = this };
         ThemeManager.Track(dialog);
         dialog.ShowDialog();
+    }
+
+    private void OnEnvironment(object sender, RoutedEventArgs e) => ShowSwitch(false);
+    private void OnTemporary(object sender, RoutedEventArgs e) => ShowSwitch(true);
+    private async void OnEndTemporary(object sender, RoutedEventArgs e) => await _vm.EndTemporaryAsync();
+
+    private async void ShowSwitch(bool temporary)
+    {
+        if (!_vm.IsAvailable || _vm.Writer.Document is not { } doc) return;
+        if (_vm.IsDirty || _vm.HasExternalChange)
+        {
+            _vm.ShowError?.Invoke("Review changes first", "Save or revert pending edits and reload any outside changes first.");
+            return;
+        }
+        try
+        {
+            var dialog = new SwitchDialog(_vm, temporary) { Owner = this };
+            ThemeManager.Track(dialog);
+            if (dialog.ShowDialog() != true) return;
+            if (temporary) await _vm.StartTemporaryAsync(dialog.Plan.Select(c => c.Line).ToArray(), dialog.Until);
+            else await _vm.ApplyEnvironmentAsync(dialog.Plan, dialog.TargetName);
+        }
+        catch (Exception ex) { _vm.ShowError?.Invoke("Could not switch mappings", ex.Message); }
     }
 
     private void OnMore(object sender, RoutedEventArgs e)

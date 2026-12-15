@@ -35,6 +35,14 @@ that kind of corruption stays invisible until something stops resolving.
 - **Organize entries into groups** such as Work or Local development. Groups can be filtered,
   searched, renamed, and enabled or disabled together; they travel with the hosts file as harmless
   namespaced comments.
+- **Switch environments** from More or the tray. Check the groups that represent alternative
+  environments, choose the active group and preview the changes before saving. System DNS
+  disables the checked groups only. Unchecked and ungrouped mappings may still apply.
+- **Enable temporarily** from the right-click menu on disabled entries. Choose 15 minutes,
+  one hour, the next occurrence of a local time, or until exit. One session runs at a time.
+  Editing pauses until End now, expiry or exit. Closing to the tray keeps the timer running.
+  Windows may request permission again at cleanup. After an interrupted session, reopen
+  the app to recover. If the file changed externally, review the mappings manually.
 - **Search and sort the table** without reordering the file. Search covers domains, IP addresses,
   comments, source, group and status; each data column can be sorted in either direction.
 - **Flags unparseable lines** that Windows silently ignores, with the line number, so junk is

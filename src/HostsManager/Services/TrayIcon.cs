@@ -95,6 +95,11 @@ public sealed class TrayIcon : IDisposable
         new TrayHeaderRow("Open hosts manager", _showWindow),
         BuildDomainRows(),
         [
+            new TrayActionRow(_viewModel.TemporaryActive ? "Manage temporary overrides…" : "Switch environment…", () =>
+            {
+                _showWindow();
+                if (_viewModel.IsAvailable) _viewModel.ShowEnvironments?.Invoke();
+            }),
             new TrayActionRow("Flush DNS cache", async () =>
             {
                 var (success, message) = await DnsFlusher.FlushAsync();
@@ -106,6 +111,7 @@ public sealed class TrayIcon : IDisposable
 
     private IReadOnlyList<object> BuildDomainRows()
     {
+        if (_viewModel.TemporaryActive) return [new TrayTextRow(_viewModel.TemporaryText)];
         if (!_viewModel.IsAvailable) return [new TrayTextRow("File operation in progress…")];
         var document = _viewModel.Writer.Document;
         if (document is null) return [];

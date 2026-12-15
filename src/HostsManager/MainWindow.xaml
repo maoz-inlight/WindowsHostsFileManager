@@ -49,6 +49,14 @@
         <KeyBinding Key="F" Modifiers="Ctrl" Command="{x:Static ApplicationCommands.Find}" />
     </Window.InputBindings>
 
+    <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="16,8" Background="{DynamicResource AccentBg}"
+            Visibility="{Binding TemporaryActive, Converter={StaticResource BoolToVis}}">
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Style="{StaticResource ToolButton}" Content="End now" IsEnabled="{Binding CanEnd}" Click="OnEndTemporary" />
+            <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource Accent}" Text="{Binding TemporaryText}" />
+        </DockPanel>
+    </Border>
     <Grid IsEnabled="{Binding IsAvailable}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -198,6 +206,9 @@
                         <TextBlock Text="&#xE712;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
                         <Button.ContextMenu>
                             <ContextMenu Style="{StaticResource OverflowMenu}">
+                                <MenuItem Header="Switch environment…" Style="{StaticResource OverflowMenuItem}" Click="OnEnvironment" />
+                                <MenuItem Header="Enable temporarily…" Style="{StaticResource OverflowMenuItem}" Click="OnTemporary" />
+                                <Separator Style="{StaticResource OverflowSeparator}" />
                                 <MenuItem Header="Enable selected" Style="{StaticResource OverflowMenuItem}" Command="{Binding EnableSelectedCommand}" />
                                 <MenuItem Header="Disable selected" Style="{StaticResource OverflowMenuItem}" Command="{Binding DisableSelectedCommand}" />
                                 <MenuItem Header="Delete selected…" Style="{StaticResource OverflowMenuItem}"
@@ -341,6 +352,7 @@
             <DataGrid.ContextMenu>
                 <ContextMenu Style="{StaticResource OverflowMenu}">
                     <MenuItem Header="Edit entry…" Command="{Binding EditCommand}" Style="{StaticResource OverflowMenuItem}" />
+                    <MenuItem Header="Enable temporarily…" Style="{StaticResource OverflowMenuItem}" Click="OnTemporary" />
                     <MenuItem Header="Enable selected" Command="{Binding EnableSelectedCommand}" Style="{StaticResource OverflowMenuItem}" />
                     <MenuItem Header="Disable selected" Command="{Binding DisableSelectedCommand}" Style="{StaticResource OverflowMenuItem}" />
                     <MenuItem Header="Delete selected…" Command="{Binding DeleteCommand}" Style="{StaticResource OverflowMenuItem}" />
@@ -526,4 +538,5 @@
             </Grid>
         </Border>
     </Grid>
+    </DockPanel>
 </Window>

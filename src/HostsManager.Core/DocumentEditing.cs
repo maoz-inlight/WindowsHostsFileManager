@@ -97,6 +97,7 @@ public sealed class EditHistory
     }
 
     public bool CanUndo => _position > 0;
+    public void RestoreCurrent() => _document.RestoreSnapshot(_states[_position]);
     public bool CanRedo => _position + 1 < _states.Count;
 
     public void Record()

@@ -1,0 +1,39 @@
+<Window x:Class="HostsManager.Views.SwitchDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Switch environment" Width="760" Height="480" MinWidth="560" MinHeight="370"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Icon="../Assets/app.ico"
+        Background="{DynamicResource Surface0}" FontFamily="{StaticResource UiFont}">
+    <DockPanel>
+
+        <StackPanel DockPanel.Dock="Top" Margin="16,12">
+            <TextBlock x:Name="Guide" TextWrapping="Wrap" Margin="0,0,0,10" />
+            <ScrollViewer x:Name="Scope" MaxHeight="96" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8">
+                <WrapPanel x:Name="Groups" />
+            </ScrollViewer>
+            <DockPanel>
+                <TextBlock x:Name="Label" Text="Activate" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBox x:Name="TimeBox" DockPanel.Dock="Right" Width="110" Visibility="Collapsed" Margin="10,0,0,0"
+                         AutomationProperties.Name="Local time in 24-hour format" />
+                <ComboBox x:Name="Target" AutomationProperties.Name="Switch target" SelectionChanged="OnTarget" />
+            </DockPanel>
+        </StackPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="16">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Cancel" IsCancel="True" Style="{StaticResource ToolButton}" />
+                <Button x:Name="Apply" Content="Switch and save" Click="OnApply" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" />
+            </StackPanel>
+            <TextBlock x:Name="Summary" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" />
+        </DockPanel>
+        <DataGrid x:Name="PreviewGrid" IsReadOnly="True" AutoGenerateColumns="False" HeadersVisibility="Column"
+                  Background="{DynamicResource Surface2}" BorderThickness="0" RowHeight="34"
+                  GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource Border0}"
+                  ColumnHeaderStyle="{StaticResource GridColumnHeader}" CellStyle="{StaticResource GridCell}" RowStyle="{StaticResource GridRow}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Change" Binding="{Binding Action}" Width="100" ElementStyle="{StaticResource GridCellText}" />
+                <DataGridTextColumn Header="Group" Binding="{Binding Line.GroupName}" Width="Auto" MinWidth="120" ElementStyle="{StaticResource GridCellText}" />
+                <DataGridTextColumn Header="Mapping" Binding="{Binding Mapping}" Width="Auto" MinWidth="360" ElementStyle="{StaticResource GridCellText}" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>
